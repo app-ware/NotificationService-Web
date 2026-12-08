@@ -17,6 +17,9 @@ export enum PushNotificationType {
   Message = 5,
   EvaluationReport = 6,
   GateArrivalRequest = 7,
+  /** Child signed in / out from the admin panel. Not SP types - Nursery resolves them itself. */
+  ChildArrival = 8,
+  ChildDeparture = 9,
   Provider = 20,
 }
 

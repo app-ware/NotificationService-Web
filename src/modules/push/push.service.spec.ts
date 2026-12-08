@@ -54,6 +54,25 @@ describe('PushService', () => {
     expect(apn.send).not.toHaveBeenCalled();
   });
 
+  it.each([
+    [PushNotificationType.ChildArrival, 'ChildArrival'],
+    [PushNotificationType.ChildDeparture, 'ChildDeparture'],
+  ])('sends admittance type %i to parents with its enum name %s as type', async (notificationType, name) => {
+    await service.dispatch(
+      job({
+        notificationType,
+        message: 'Adam has arrived',
+        recipients: [
+          { deviceToken: 'a1', userId: 'P1', deviceType: DeviceType.Android },
+          { deviceToken: 'i1', userId: 'P1', deviceType: DeviceType.Ios },
+        ],
+      }),
+    );
+
+    expect(fcm.sendMulticast).toHaveBeenCalledWith(['a1'], expect.objectContaining({ type: name, message: 'Adam has arrived' }));
+    expect(apn.send.mock.calls[0][3]('i1')).toEqual(expect.objectContaining({ type: name }));
+  });
+
   it('sends parent iOS through APN with the job bundle and a per-token payload', async () => {
     await service.dispatch(
       job({ recipients: [{ deviceToken: 'i1', userId: 'P1', deviceType: DeviceType.Ios }] }),
