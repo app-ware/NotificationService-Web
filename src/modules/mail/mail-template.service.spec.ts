@@ -157,6 +157,13 @@ describe('MailTemplateService', () => {
       expect(html).not.toContain('PIN');
     });
 
+    it('uses reset copy for existing accounts and keeps onboarding copy for invites', () => {
+      expect(renderInvite().html).toContain('An iCare account has been created for you');
+      const reset = { ...invite, passwordLinkPurpose: 'reset' };
+      expect(renderInvite({}, reset).html).toContain('A password reset was requested');
+      expect(renderInvite({ language: 'ar' }, reset).html).toContain('إعادة تعيين كلمة المرور');
+    });
+
     it('is one fixed design: the layout choice does not change it', () => {
       expect(renderInvite({ layoutKey: 'classic' }).html).toBe(renderInvite({ layoutKey: 'modern' }).html);
     });
