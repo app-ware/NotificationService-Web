@@ -44,7 +44,7 @@ export class FcmService implements OnModuleInit {
       outcomes.push({
         successCount: response.successCount,
         failures: response.responses.flatMap((r, i) =>
-          r.success ? [] : [{ deviceToken: batch[i], reason: r.error?.code ?? 'unknown' }],
+          r.success ? [] : [{ deviceToken: batch[i], reason: r.error?.code ?? 'unknown', uncertain: ambiguousFcmFailure(r.error?.code) }],
         ),
       });
     }
@@ -60,7 +60,7 @@ export class FcmService implements OnModuleInit {
       outcomes.push({
         successCount: response.successCount,
         failures: response.responses.flatMap((r, i) =>
-          r.success ? [] : [{ deviceToken: batch[i].token, reason: r.error?.code ?? 'unknown' }],
+          r.success ? [] : [{ deviceToken: batch[i].token, reason: r.error?.code ?? 'unknown', uncertain: ambiguousFcmFailure(r.error?.code) }],
         ),
       });
     }
@@ -72,4 +72,10 @@ function chunk<T>(items: T[], size: number): T[][] {
   const chunks: T[][] = [];
   for (let i = 0; i < items.length; i += size) chunks.push(items.slice(i, i + size));
   return chunks;
+}
+
+/** Only explicit permanent rejection codes prove non-acceptance for redrive. */
+function ambiguousFcmFailure(code?: string): boolean {
+  return !['messaging/invalid-registration-token', 'messaging/registration-token-not-registered',
+    'messaging/invalid-argument', 'messaging/mismatched-credential'].includes(code ?? '');
 }

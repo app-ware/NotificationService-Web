@@ -75,12 +75,12 @@ export class ApnService implements OnModuleInit {
           const result = await provider.send(notification, token);
           const failure = result.failed[0];
           return failure
-            ? { deviceToken: token, reason: failure.response?.reason ?? failure.error?.message ?? 'unknown' }
+            ? { deviceToken: token, uncertain: !failure.response?.reason, reason: failure.response?.reason ?? failure.error?.message ?? 'unknown' }
             : null;
         }),
       );
 
-      const failures = results.filter((f): f is { deviceToken: string; reason: string } => f !== null);
+      const failures = results.filter((f): f is NonNullable<typeof f> => f !== null);
       return { successCount: tokens.length - failures.length, failures };
     } finally {
       provider.shutdown();

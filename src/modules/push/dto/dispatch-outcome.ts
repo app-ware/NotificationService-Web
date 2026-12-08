@@ -1,6 +1,7 @@
 export interface DispatchFailure {
   deviceToken: string;
   reason: string;
+  uncertain?: boolean;
 }
 
 /** Per-platform result. Token-level failures are expected (stale tokens) and never thrown. */
