@@ -7,7 +7,13 @@ import { ApnService } from './apn.service';
 import { FcmService } from './fcm.service';
 import { RmqContext } from '@nestjs/microservices';
 import { DeviceType } from '../../config/rabbitmq/contracts/push-job';
-import { ApprovalLedger, ReportApprovalConsumer, classifyDispatch, safeCause, storedJobProblem } from './report-approval.consumer';
+import {
+  ApprovalLedger,
+  ReportApprovalConsumer,
+  classifyDispatch,
+  safeCause,
+  storedJobProblem,
+} from './report-approval.consumer';
 
 const id = '2abe1ee2-ba4e-41ff-8a41-f2bb809bc725';
 const android = (n: number) => ({ deviceToken: `token-${n}`, deviceType: DeviceType.Android, parentId: n });
@@ -44,21 +50,53 @@ describe('report approval consumer', () => {
     expect(outcome.reason).not.toMatch(/token-1|parent 1|socket/);
   });
 
-  test.each([0, 1])('parks ambiguous per-token results alongside %i accepted tokens', delivered => {
-    const outcome = classifyDispatch(job([ios(1), ios(2)], { apnBundleId: 'test' }) as never, {
-      apn: { successCount: delivered, failures: [{ deviceToken: 'fixture', reason: 'lost acknowledgment', uncertain: true }] }, warnings: [],
-    });
-    expect(outcome).toMatchObject({ state: 'uncertain', delivered, rejected: 0, deadLetter: true });
-  });
+  test.each([0, 1])(
+    'parks ambiguous per-token results alongside %i accepted tokens',
+    (delivered) => {
+      const outcome = classifyDispatch(
+        job([ios(1), ios(2)], { apnBundleId: 'test' }) as never,
+        {
+          apn: {
+            successCount: delivered,
+            failures: [
+              {
+                deviceToken: 'fixture',
+                reason: 'lost acknowledgment',
+                uncertain: true,
+              },
+            ],
+          },
+          warnings: [],
+        },
+      );
+      expect(outcome).toMatchObject({
+        state: 'uncertain',
+        delivered,
+        rejected: 0,
+        deadLetter: true,
+      });
+    },
+  );
 
   test('refuses to send a redriven batch that the ledger parks for known deliveries', async () => {
     const ledger = new ApprovalLedger();
-    const request = { input: jest.fn().mockReturnThis(), query: jest.fn().mockResolvedValue({
-      recordset: [{ state: 'uncertain', payload: JSON.stringify(job([ios(1)])) }],
-    }) };
-    Object.assign(ledger, { connecting: Promise.resolve({ request: () => request }) });
+    const request = {
+      input: jest.fn().mockReturnThis(),
+      query: jest.fn().mockResolvedValue({
+        recordset: [
+          { state: 'uncertain', payload: JSON.stringify(job([ios(1)])) },
+        ],
+      }),
+    };
+    Object.assign(ledger, {
+      connecting: Promise.resolve({ request: () => request }),
+    });
     const push = { dispatch: jest.fn() };
-    const consumer = new ReportApprovalConsumer(ledger, push as never, {} as never);
+    const consumer = new ReportApprovalConsumer(
+      ledger,
+      push as never,
+      {} as never,
+    );
     await expect(consumer.deliver(id)).rejects.toThrow('confirmed deliveries');
     expect(push.dispatch).not.toHaveBeenCalled();
   });
@@ -160,25 +198,58 @@ describe('provider adapter evidence', () => {
     [{ response: { reason: 'BadDeviceToken' } }, 'failed'],
   ] as const)('preserves Apple provider evidence', async (failure, state) => {
     const shutdown = jest.fn();
-    jest.mocked(apn.Provider).mockImplementation(() => ({
-      send: () => Promise.resolve({ sent: [], failed: [failure] }), shutdown,
-    }) as never);
-    const adapter = new ApnService({} as never, { setContext: jest.fn() } as never);
+    jest.mocked(apn.Provider).mockImplementation(
+      () =>
+        ({
+          send: () => Promise.resolve({ sent: [], failed: [failure] }),
+          shutdown,
+        }) as never,
+    );
+    const adapter = new ApnService(
+      {} as never,
+      { setContext: jest.fn() } as never,
+    );
     Object.assign(adapter, {
       config: { bundles: {}, default: {}, production: false },
     });
-    const result = await adapter.send('fixture', ['fixture'], 'message', () => ({}));
-    expect(classifyDispatch(job([ios(1)], { apnBundleId: 'fixture' }) as never, { apn: result, warnings: [] }).state).toBe(state);
+    const result = await adapter.send(
+      'fixture',
+      ['fixture'],
+      'message',
+      () => ({}),
+    );
+    expect(
+      classifyDispatch(job([ios(1)], { apnBundleId: 'fixture' }) as never, {
+        apn: result,
+        warnings: [],
+      }).state,
+    ).toBe(state);
     expect(shutdown).toHaveBeenCalled();
   });
 
-  it.each([['app/network-error', 'uncertain'], ['messaging/registration-token-not-registered', 'failed']])(
-    'preserves Firebase failure %s', async (code, state) => {
-      const adapter = new FcmService({} as never, { setContext: jest.fn() } as never);
-      Object.assign(adapter, {
-        messaging: { sendEachForMulticast: () => Promise.resolve({ successCount: 0, responses: [{ success: false, error: { code } }] }) },
-      });
-      const result = await adapter.sendMulticast(['fixture'], {});
-      expect(classifyDispatch(job([android(1)]) as never, { fcm: result, warnings: [] }).state).toBe(state);
+  it.each([
+    ['app/network-error', 'uncertain'],
+    ['messaging/registration-token-not-registered', 'failed'],
+  ])('preserves Firebase failure %s', async (code, state) => {
+    const adapter = new FcmService(
+      {} as never,
+      { setContext: jest.fn() } as never,
+    );
+    Object.assign(adapter, {
+      messaging: {
+        sendEachForMulticast: () =>
+          Promise.resolve({
+            successCount: 0,
+            responses: [{ success: false, error: { code } }],
+          }),
+      },
     });
+    const result = await adapter.sendMulticast(['fixture'], {});
+    expect(
+      classifyDispatch(job([android(1)]) as never, {
+        fcm: result,
+        warnings: [],
+      }).state,
+    ).toBe(state);
+  });
 });

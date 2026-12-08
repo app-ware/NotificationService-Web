@@ -49,11 +49,19 @@ export function classifyDispatch(job: PushJob, result: PushDispatchResult): Appr
   const withToken = job.recipients.filter(r => r?.deviceToken);
   const delivered = (result.fcm?.successCount ?? 0) + (result.apn?.successCount ?? 0);
   const rejected = (result.fcm?.failures.length ?? 0) + (result.apn?.failures.length ?? 0);
-  const unknown = [...(result.apn?.failures ?? []), ...(result.fcm?.failures ?? [])].filter(f => f.uncertain).length;
+  const unknown = [
+    ...(result.apn?.failures ?? []),
+    ...(result.fcm?.failures ?? []),
+  ].filter((f) => f.uncertain).length;
   if (unknown) {
-    return { state: 'uncertain', delivered, rejected: rejected - unknown, code: 'provider_outcome_unknown',
+    return {
+      state: 'uncertain',
+      delivered,
+      rejected: rejected - unknown,
+      code: 'provider_outcome_unknown',
       reason: `${unknown} unconfirmed deliveries; ${delivered} accepted. Reconcile every recipient before redrive.`,
-      deadLetter: true };
+      deadLetter: true,
+    };
   }
   const iosSkipped = job.apnBundleId ? 0 : withToken.filter(r => r.deviceType === DeviceType.Ios).length;
   const unsupported = withToken.filter(r => r.deviceType !== DeviceType.Ios && r.deviceType !== DeviceType.Android).length;
@@ -104,10 +112,15 @@ export class ApprovalLedger implements OnApplicationShutdown {
             failed_at=CASE WHEN delivered > 0 THEN SYSUTCDATETIME() ELSE failed_at END,
             updated_at=SYSUTCDATETIME()
         OUTPUT inserted.state, inserted.payload WHERE job_id=@id AND state IN ('pending','queued')`);
-    const row = r.recordset[0] as { state: string; payload: string } | undefined;
+    const row = r.recordset[0] as
+      | { state: string; payload: string }
+      | undefined;
     // A manually redriven batch retains the previous accepted count. Even an
     // operator confirmation cannot make a whole-batch replay safe in this case.
-    if (row?.state === 'uncertain') throw new Error('Report approval batch has confirmed deliveries; reconcile recipients individually.');
+    if (row?.state === 'uncertain')
+      throw new Error(
+        'Report approval batch has confirmed deliveries; reconcile recipients individually.',
+      );
     return row?.payload;
   }
 
