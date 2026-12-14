@@ -125,3 +125,19 @@ export const MAIL_PALETTES: Record<MailTheme, Record<string, string>> = {
     muted: '#94a3b8',
   },
 };
+
+/** Copy for a password link requested for an existing account. */
+export const PASSWORD_RESET_LABELS: typeof INVITE_LABELS = {
+  en: {
+    ...INVITE_LABELS.en,
+    title: 'Reset your password',
+    intro: 'A password reset was requested for your iCare account at',
+    action: 'Reset your password',
+  },
+  ar: {
+    ...INVITE_LABELS.ar,
+    title: 'إعادة تعيين كلمة المرور',
+    intro: 'تم طلب إعادة تعيين كلمة مرور حساب iCare الخاص بك في',
+    action: 'إعادة تعيين كلمة المرور',
+  },
+};

@@ -24,7 +24,7 @@ export const DEFAULT_MAIL_TEMPLATE: MailTemplateKey = 'parent-credentials';
  * absolute http(s) URL - anything else dead-letters the job. It carries a one-time token: never log it.
  */
 export const USER_INVITE_VARIABLES = [
-  'centerName', 'centerAddress', 'centerLandLine', 'logoUrl', 'userName', 'username', 'setPasswordUrl', 'validDays',
+  'centerName', 'centerAddress', 'centerLandLine', 'logoUrl', 'userName', 'username', 'setPasswordUrl', 'validDays', 'passwordLinkPurpose',
 ] as const;
 
 /** Layouts this service ships. Nursery validates a center's choice against this list. */
