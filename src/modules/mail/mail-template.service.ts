@@ -12,7 +12,7 @@ import {
   MAIL_TEMPLATES,
   MailTemplateKey,
 } from '../../config/rabbitmq/contracts/email-job';
-import { INVITE_LABELS, MAIL_LABELS, MAIL_PALETTES, ResolvedDesign, resolveDesign } from './mail-design';
+import { INVITE_LABELS, PASSWORD_RESET_LABELS, MAIL_LABELS, MAIL_PALETTES, ResolvedDesign, resolveDesign } from './mail-design';
 
 /** Copied next to the compiled service by the nest-cli `assets` entry. */
 const TEMPLATES_DIR = join(__dirname, 'templates');
@@ -124,9 +124,10 @@ export class MailTemplateService implements OnModuleInit {
     if (!/^https?:\/\/[^\s"'<>]+$/i.test(variables.setPasswordUrl ?? '')) {
       throw new Error('Invalid user-invite job: setPasswordUrl must be an absolute http(s) URL.');
     }
+    const labels = variables.passwordLinkPurpose === 'reset' ? PASSWORD_RESET_LABELS : INVITE_LABELS;
     const context = {
       ...this.buildContext(design, variables),
-      labels: INVITE_LABELS[design.language],
+      labels: labels[design.language],
       showStoreBadges: false,
     };
     return this.fixedTemplates.get('user-invite')!(context);
