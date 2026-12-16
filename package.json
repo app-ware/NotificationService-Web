@@ -30,6 +30,7 @@
     "amqplib": "^0.10.9",
     "firebase-admin": "^13.5.0",
     "handlebars": "^4.7.8",
+    "mssql": "^11.0.1",
     "nestjs-pino": "^4.4.0",
     "pino-http": "^10.5.0",
     "reflect-metadata": "^0.2.2",
