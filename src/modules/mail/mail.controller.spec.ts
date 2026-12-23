@@ -100,7 +100,10 @@ describe('MailController RabbitMQ acknowledgement', () => {
     expect(channel.ack).not.toHaveBeenCalled();
     expect(channel.nack).toHaveBeenCalledTimes(1);
     expect(channel.nack).toHaveBeenCalledWith(message, false, false);
-    expect(logger.error).toHaveBeenCalledWith({ err: failure, jobId: job.jobId, pattern: PATTERNS.EMAIL_SEND }, 'Job failed - dead-lettered.');
+    expect(logger.error).toHaveBeenCalledWith(
+      { err: failure, jobId: job.jobId, correlationId: job.correlationId, pattern: PATTERNS.EMAIL_SEND },
+      'Job failed - dead-lettered.',
+    );
   });
 
   it.each([true, false])('dead-letters failed result publication after delivery success=%s', async (success) => {
