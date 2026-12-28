@@ -17,7 +17,16 @@ export class PushController {
 
   @EventPattern(PATTERNS.PUSH_SEND)
   async handlePushSend(@Payload() job: PushJob, @Ctx() ctx: RmqContext): Promise<void> {
-    await runRmqJob(ctx, this.logger, job?.jobId, async () => {
+    const logFields = {
+      jobId: job?.jobId,
+      correlationId: job?.correlationId,
+      centerId: job?.centerId,
+      notificationType: job?.notificationType,
+      audience: job?.audience,
+      recipients: job?.recipients?.length,
+    };
+
+    await runRmqJob(ctx, this.logger, logFields, async () => {
       const result = await this.pushService.dispatch(job);
 
       this.logger.info(

@@ -30,7 +30,7 @@ describe('runRmqJob', () => {
     const running = runRmqJob(
       context,
       logger as unknown as PinoLogger,
-      'job-7',
+      { jobId: 'job-7' },
       work,
     );
     expect(work).toHaveBeenCalledTimes(1);
@@ -51,7 +51,7 @@ describe('runRmqJob', () => {
       const work = jest.fn().mockRejectedValue(failure);
 
       await expect(
-        runRmqJob(context, logger as unknown as PinoLogger, jobId, work),
+        runRmqJob(context, logger as unknown as PinoLogger, { jobId }, work),
       ).resolves.toBeUndefined();
 
       expect(work).toHaveBeenCalledTimes(1);
@@ -65,6 +65,29 @@ describe('runRmqJob', () => {
     },
   );
 
+  it('puts the job context on the dead-letter line', async () => {
+    const failure = new Error('delivery failed');
+
+    await runRmqJob(
+      context,
+      logger as unknown as PinoLogger,
+      { jobId: 'job-7', centerId: 42, notificationType: 8, recipients: 1 },
+      jest.fn().mockRejectedValue(failure),
+    );
+
+    expect(logger.error).toHaveBeenCalledWith(
+      {
+        err: failure,
+        jobId: 'job-7',
+        centerId: 42,
+        notificationType: 8,
+        recipients: 1,
+        pattern: 'email.send',
+      },
+      'Job failed - dead-lettered.',
+    );
+  });
+
   it('does not reject completed work when its original channel closes before acknowledgement', async () => {
     const closedChannel = new Error('Channel closed');
     channel.ack.mockImplementation(() => {
@@ -73,7 +96,7 @@ describe('runRmqJob', () => {
     const work = jest.fn().mockResolvedValue(undefined);
 
     await expect(
-      runRmqJob(context, logger as unknown as PinoLogger, 'job-7', work),
+      runRmqJob(context, logger as unknown as PinoLogger, { jobId: 'job-7' }, work),
     ).resolves.toBeUndefined();
 
     expect(work).toHaveBeenCalledTimes(1);
@@ -96,7 +119,7 @@ describe('runRmqJob', () => {
       runRmqJob(
         context,
         logger as unknown as PinoLogger,
-        'job-7',
+        { jobId: 'job-7' },
         jest.fn().mockRejectedValue(failure),
       ),
     ).resolves.toBeUndefined();
@@ -123,7 +146,7 @@ describe('runRmqJob', () => {
     const running = runRmqJob(
       context,
       logger as unknown as PinoLogger,
-      'job-7',
+      { jobId: 'job-7' },
       () =>
         new Promise<void>((resolve) => {
           finish = resolve;
@@ -145,7 +168,7 @@ describe('runRmqJob', () => {
     await runRmqJob(
       context,
       logger as unknown as PinoLogger,
-      'job-7',
+      { jobId: 'job-7' },
       async () => {},
     );
     expect(channel.ack).toHaveBeenCalledWith(message);
