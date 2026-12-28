@@ -19,7 +19,9 @@ export class MailController {
 
   @EventPattern(PATTERNS.EMAIL_SEND)
   async handleEmailSend(@Payload() job: EmailJob, @Ctx() ctx: RmqContext): Promise<void> {
-    await runRmqJob(ctx, this.logger, job?.jobId, async () => {
+    const logFields = { jobId: job?.jobId, correlationId: job?.correlationId };
+
+    await runRmqJob(ctx, this.logger, logFields, async () => {
       const { design, template, ...result } = await this.mailService.send(job);
 
       // Never log `to`/variables - they carry personal data, credentials and one-time links.
